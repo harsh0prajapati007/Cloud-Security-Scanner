@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudsec-fastapi-backend
+  labels:
+    app: cloudsec-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: cloudsec-backend
+  template:
+    metadata:
+      labels:
+        app: cloudsec-backend
+    spec:
+      containers:
+      - name: fastapi-server
+        image: gcr.io/cloudsec-scanner-prod/backend:1.0.4
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: cloudsec-secrets
+              key: database-url
+        - name: REDIS_URL
+          value: "redis://redis-cluster-svc:6379/0"
+        - name: GEMINI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: cloudsec-secrets
+              key: gemini-api-key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudsec-backend-service
+spec:
+  selector:
+    app: cloudsec-backend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: LoadBalancer

@@ -1,0 +1,6 @@
+{
+  "name": "Cloud Security Scanner",
+  "description": "An AI-powered multi-cloud security compliance and configuration vulnerability scanner for AWS, GCP, and Azure featuring interactive dashboards, compliance validation, and automated AI remediations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

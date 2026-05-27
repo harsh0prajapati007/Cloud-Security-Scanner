@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  # Python Posture Compliance Gateway
+  fastapi:
+    build:
+      context: ../backend
+      dockerfile: ../docker/Dockerfile.backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://cloudsec:cloudsec_db_pass@postgres:5432/cloudsec_db
+      - REDIS_URL=redis://redis:6379/0
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - cloudsec_private_network
+
+  # Celery Asynchronous post-scan processing Queue
+  celery_worker:
+    build:
+      context: ../backend
+      dockerfile: ../docker/Dockerfile.backend
+    command: celery -A app.tasks.celery_app worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql://cloudsec:cloudsec_db_pass@postgres:5432/cloudsec_db
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+    networks:
+      - cloudsec_private_network
+
+  # Isolated persistent results storage database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=cloudsec
+      - POSTGRES_PASSWORD=cloudsec_db_pass
+      - POSTGRES_DB=cloudsec_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - cloudsec_postgres_data:/var/lib/postgresql/data
+    networks:
+      - cloudsec_private_network
+
+  # Distributed key-value cache broker
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - cloudsec_private_network
+
+networks:
+  cloudsec_private_network:
+    driver: bridge
+
+volumes:
+  cloudsec_postgres_data:
+    driver: local
